@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Med-Alert Connect Dashboard (MVP)</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f4f4f9; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; text-align: center; }
+        .vitals-box { padding: 20px; border-radius: 8px; margin-bottom: 20px; text-align: center; }
+        .vitals-box h2 { margin-top: 0; }
+        #hr-display { font-size: 4em; font-weight: bold; margin: 10px 0; }
+        .status-normal { background-color: #e6ffe6; border: 2px solid #2ecc71; }
+        .status-alert { background-color: #ffcccc; border: 2px solid #e74c3c; color: #e74c3c; animation: blinker 1s linear infinite; }
+        .alerts-log { list-style: none; padding: 0; }
+        .alerts-log li { background-color: #f9e2e2; border-left: 5px solid #e74c3c; padding: 10px; margin-bottom: 5px; font-weight: bold; }
+        .timestamp { font-size: 0.8em; color: #7f8c8d; }
+
+        @keyframes blinker {
+            50% { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Patient Monitoring Dashboard (MVP)</h1>
+        <p>Monitoring: <strong id="patient-name">Loading...</strong></p>
+        <hr>
+
+        <div id="vitals-status" class="vitals-box status-normal">
+            <h2>Current Heart Rate (BPM)</h2>
+            <div id="hr-display">N/A</div>
+            <div class="timestamp">Last Updated: <span id="last-updated">N/A</span></div>
+        </div>
+
+        <h2>Recent Alerts</h2>
+        <ul class="alerts-log" id="alerts-list">
+            <li>No recent alerts.</li>
+        </ul>
+    </div>
+
+    <script>
+        const API_ENDPOINT = '/api/latest';
+        const hrDisplay = document.getElementById('hr-display');
+        const lastUpdated = document.getElementById('last-updated');
+        const vitalsBox = document.getElementById('vitals-status');
+        const alertsList = document.getElementById('alerts-list');
+        const patientName = document.getElementById('patient-name');
+
+        async function fetchVitals() {
+            try {
+                const response = await fetch(API_ENDPOINT);
+                const data = await response.json();
+                
+                const vitals = data.vitals;
+                const alerts = data.alerts;
+
+                // Update Patient Info
+                patientName.textContent = vitals.patient_name || 'N/A';
+
+                // Update Vitals Display
+                hrDisplay.textContent = vitals.heart_rate;
+                lastUpdated.textContent = vitals.timestamp;
+
+                // Update Status Styling
+                vitalsBox.classList.remove('status-normal', 'status-alert');
+                if (vitals.is_alert) {
+                    vitalsBox.classList.add('status-alert');
+                } else {
+                    vitalsBox.classList.add('status-normal');
+                }
+
+                // Update Alerts Log
+                alertsList.innerHTML = ''; // Clear existing list
+                if (alerts.length > 0) {
+                    alerts.forEach(alert => {
+                        const li = document.createElement('li');
+                        li.textContent = `${alert.time}: ${alert.message} (HR: ${alert.hr})`;
+                        alertsList.appendChild(li);
+                    });
+                } else {
+                    alertsList.innerHTML = '<li>No recent alerts. Patient status is normal.</li>';
+                }
+
+            } catch (error) {
+                console.error('Error fetching vital signs:', error);
+                hrDisplay.textContent = 'ERROR';
+            }
+        }
+
+        // Fetch data immediately, then every 5 seconds
+        fetchVitals();
+        setInterval(fetchVitals, 5000); 
+    </script>
+</body>
+</html>
